@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard | CampusEvents{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Admin Console &amp; Analytics</h1>
+        <p class="muted">Manage college events, monitor registrations, and analyze student participation.</p>
+    </div>
+    <div class="card-actions">
+        <input type="file" id="csvEventFileInput" accept=".csv" class="hidden" style="display:none;">
+        <button type="button" id="uploadCsvEventsBtn" class="btn btn-outline">Upload Events (CSV)</button>
+        <button type="button" id="openCreateEventBtn" class="btn btn-primary">+ Add New Event</button>
+    </div>
+</section>
+
+<!-- KPI Summary Cards -->
+<section class="kpi-grid" id="adminKpiGrid">
+    <div class="kpi-card">
+        <span class="kpi-label">Total Events</span>
+        <strong class="kpi-value" id="kpiTotalEvents">-</strong>
+        <span class="muted" id="kpiCapacityRange">Capacity: -</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Registered Students</span>
+        <strong class="kpi-value" id="kpiTotalStudents">-</strong>
+        <span class="muted" id="kpiTopDept">Top Dept: -</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Active Reservations</span>
+        <strong class="kpi-value" id="kpiTotalConfirmed">-</strong>
+        <span class="muted" id="kpiCancelledCount">Cancelled: -</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Overall Occupancy</span>
+        <strong class="kpi-value" id="kpiOccupancy">-</strong>
+        <span class="muted" id="kpiAvgPerEvent">Avg / Event: -</span>
+    </div>
+</section>
+
+<!-- Admin Tabs -->
+<div class="tab-buttons admin-tabs">
+    <button type="button" class="tab-btn active" data-tab="analyticsTab">Analytics</button>
+    <button type="button" class="tab-btn" data-tab="manageEventsTab">Manage Events</button>
+    <button type="button" class="tab-btn" data-tab="studentsTab">All Students</button>
+    <button type="button" class="tab-btn" data-tab="allRegistrationsTab">All Registrations</button>
+    <button type="button" class="tab-btn" data-tab="adminProfileTab">Admin Profile</button>
+</div>
+
+<!-- Tab 1: Analytics -->
+<section id="analyticsTab" class="tab-panel active">
+    <div class="charts-grid">
+        <div class="table-card chart-card">
+            <div class="card-header">
+                <h3>Event Registrations vs Remaining Seats</h3>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="eventsChart"></canvas>
+            </div>
+        </div>
+        <div class="table-card chart-card">
+            <div class="card-header">
+                <h3>Department-wise Participation</h3>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="departmentChart"></canvas>
+            </div>
+        </div>
+        <div class="table-card chart-card">
+            <div class="card-header">
+                <h3>Category-wise Registrations</h3>
+            </div>
+            <div class="chart-wrap">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="insights-grid">
+        <div class="table-card">
+            <div class="card-header">
+                <h3>Events Above Average Registrations</h3>
+            </div>
+            <div id="aboveAverageList" class="insight-list">
+                <p class="muted">Loading...</p>
+            </div>
+        </div>
+        <div class="table-card">
+            <div class="card-header">
+                <h3>Events With Zero Registrations</h3>
+            </div>
+            <div id="zeroRegList" class="insight-list">
+                <p class="muted">Loading...</p>
+            </div>
+        </div>
+        <div class="table-card">
+            <div class="card-header">
+                <h3>Students in Multiple Events</h3>
+            </div>
+            <div id="multiEventStudentsList" class="insight-list">
+                <p class="muted">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="analytics-grid">
+        <div class="table-card">
+            <div class="card-header">
+                <h3>Event Capacity &amp; Occupancy (vw_event_analytics)</h3>
+            </div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Confirmed / Capacity</th>
+                        <th>Remaining</th>
+                        <th>Cancelled</th>
+                        <th>Occupancy</th>
+                    </tr>
+                </thead>
+                <tbody id="analyticsEventsBody">
+                    <tr><td colspan="5" class="muted">Loading analytics...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="stack-cards">
+            <div class="table-card">
+                <div class="card-header">
+                    <h3>Department Participation</h3>
+                </div>
+                <div id="departmentAnalyticsList" class="bar-list">
+                    <p class="muted">Loading...</p>
+                </div>
+            </div>
+
+            <div class="table-card">
+                <div class="card-header">
+                    <h3>Registrations by Category</h3>
+                </div>
+                <div id="categoryAnalyticsList" class="bar-list">
+                    <p class="muted">Loading...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Tab 2: Manage Events -->
+<section id="manageEventsTab" class="tab-panel">
+    <div class="table-card">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Date &amp; Time</th>
+                    <th>Venue</th>
+                    <th>Deadline</th>
+                    <th>Booked / Total</th>
+                    <th>Available</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="adminEventsBody">
+                <tr><td colspan="9" class="muted">Loading events...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Tab 3: All Students -->
+<section id="studentsTab" class="tab-panel">
+    <div class="table-card">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>USN</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Department</th>
+                    <th>Confirmed Events</th>
+                    <th>Joined</th>
+                </tr>
+            </thead>
+            <tbody id="adminStudentsBody">
+                <tr><td colspan="6" class="muted">Loading students...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Tab 4: All Registrations -->
+<section id="allRegistrationsTab" class="tab-panel">
+    <div class="section-header">
+        <h2>All Event Registrations</h2>
+        <div class="filter-bar">
+            <select id="regEventFilter" class="input">
+                <option value="">All Events</option>
+            </select>
+            <select id="regStatusFilter" class="input">
+                <option value="">All Statuses</option>
+                <option value="CONFIRMED">CONFIRMED</option>
+                <option value="CANCELLED">CANCELLED</option>
+            </select>
+        </div>
+    </div>
+    <div class="table-card">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>USN</th>
+                    <th>Department</th>
+                    <th>Event</th>
+                    <th>Status</th>
+                    <th>Registered At</th>
+                </tr>
+            </thead>
+            <tbody id="adminRegistrationsBody">
+                <tr><td colspan="6" class="muted">Loading registrations...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Tab 5: Admin Profile -->
+<section id="adminProfileTab" class="tab-panel">
+    <div class="auth-card" style="max-width: 520px;">
+        <h2>Update Admin Profile &amp; Credentials</h2>
+        <p class="muted">Change your admin name, login email, or password.</p>
+        <form id="adminProfileForm" class="form-stack">
+            <div class="form-group">
+                <label for="adminProfName">Admin Name</label>
+                <input type="text" id="adminProfName" class="input" required>
+            </div>
+            <div class="form-group">
+                <label for="adminProfEmail">Admin Email</label>
+                <input type="email" id="adminProfEmail" class="input" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="adminCurrentPassword">Current Password (only to change password)</label>
+                    <input type="password" id="adminCurrentPassword" class="input" placeholder="Leave blank to keep">
+                </div>
+                <div class="form-group">
+                    <label for="adminNewPassword">New Password (min 6 chars)</label>
+                    <input type="password" id="adminNewPassword" class="input" placeholder="Leave blank to keep">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Admin Changes</button>
+        </form>
+    </div>
+</section>
+
+<!-- Create / Edit Event Modal -->
+<div id="eventModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="eventModalTitle">Add New Event</h3>
+            <button type="button" class="modal-close" id="closeEventModalBtn" aria-label="Close">&times;</button>
+        </div>
+        <form id="eventForm" class="form-stack">
+            <input type="hidden" id="eventIdField">
+            <div class="form-group">
+                <label for="eventTitle">Event Title</label>
+                <input type="text" id="eventTitle" class="input" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="eventCategory">Category</label>
+                    <select id="eventCategory" class="input" required>
+                        <option value="Technical">Technical</option>
+                        <option value="Hackathon">Hackathon</option>
+                        <option value="Workshop">Workshop</option>
+                        <option value="Seminar">Seminar</option>
+                        <option value="Cultural">Cultural</option>
+                        <option value="General">General</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="eventCapacity">Capacity</label>
+                    <input type="number" id="eventCapacity" class="input" min="1" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="eventDate">Date</label>
+                    <input type="date" id="eventDate" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label for="eventTime">Time</label>
+                    <input type="time" id="eventTime" class="input" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="eventVenue">Venue</label>
+                    <input type="text" id="eventVenue" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label for="eventDeadline">Registration Deadline</label>
+                    <input type="date" id="eventDeadline" class="input" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="eventDescription">Description</label>
+                <textarea id="eventDescription" class="input" rows="3" required></textarea>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" id="cancelEventModalBtn">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="saveEventBtn">Save Event</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

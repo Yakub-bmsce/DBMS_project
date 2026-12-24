@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Student Login | CampusEvents{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+    <div class="auth-card">
+        <h2>Student Login</h2>
+        <p class="muted">Sign in with your college email and password.</p>
+        <form id="studentLoginForm" class="form-stack">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" class="input" placeholder="student@college.edu" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" class="input" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Login</button>
+        </form>
+        <p class="auth-footer">
+            <a href="{{ url_for('forgot_password_page', role='student') }}">Forgot Password?</a>
+        </p>
+        <p class="auth-footer">
+            New student? <a href="{{ url_for('student_signup_page') }}">Create an account</a>
+        </p>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("studentLoginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    try {
+        const res = await apiFetch("/api/student/login", {
+            method: "POST",
+            body: JSON.stringify({
+                email: form.email.value,
+                password: form.password.value,
+            }),
+        });
+        showToast(res.message, "success");
+        window.location.href = res.redirect;
+    } catch (err) {
+        showToast(err.message, "error");
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Home | Event Student Reservation & Analytics System{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-text">
+        <span class="pill">College Event Platform</span>
+        <h1>Discover, Reserve &amp; Track Campus Events</h1>
+        <p>
+            A centralized reservation system for students to explore workshops, hackathons,
+            and cultural fests—and for administrators to manage capacity and participation analytics.
+        </p>
+        <div class="hero-actions">
+            {% if session.get('role') == 'student' %}
+                <a href="{{ url_for('student_dashboard_page') }}" class="btn btn-primary">Go to My Dashboard</a>
+            {% elif session.get('role') == 'admin' %}
+                <a href="{{ url_for('admin_dashboard_page') }}" class="btn btn-primary">Go to Admin Console</a>
+            {% else %}
+                <a href="{{ url_for('student_signup_page') }}" class="btn btn-primary">Register as Student</a>
+                <a href="{{ url_for('student_login_page') }}" class="btn btn-outline">Student Login</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-header">
+        <div>
+            <h2>Upcoming College Events</h2>
+            <p class="muted">Live seat availability across all campus departments</p>
+        </div>
+        <div class="filter-bar">
+            <input type="text" id="publicSearch" class="input" placeholder="Search events by title or venue...">
+        </div>
+    </div>
+    <div id="publicEventsGrid" class="cards-grid">
+        <p class="muted">Loading events...</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+    const grid = document.getElementById("publicEventsGrid");
+    const searchInput = document.getElementById("publicSearch");
+    let allEvents = [];
+
+    function renderEvents(events) {
+        if (!events.length) {
+            grid.innerHTML = `<div class="empty-state">No events found.</div>`;
+            return;
+        }
+        grid.innerHTML = events.map(ev => {
+            const isFull = ev.remaining_seats <= 0;
+            const seatClass = isFull ? "badge-danger" : (ev.remaining_seats <= 5 ? "badge-warning" : "badge-success");
+            const seatLabel = isFull ? "Full" : `${ev.remaining_seats} / ${ev.capacity} seats left`;
+            return `
+                <article class="card event-card">
+                    <div class="card-top">
+                        <span class="badge badge-primary">${escapeHtml(ev.category)}</span>
+                        <span class="badge ${seatClass}">${seatLabel}</span>
+                    </div>
+                    <h3>${escapeHtml(ev.title)}</h3>
+                    <p class="card-desc">${escapeHtml(ev.description)}</p>
+                    <div class="event-meta">
+                        <span><strong>Date:</strong> ${escapeHtml(ev.event_date)}</span>
+                        <span><strong>Time:</strong> ${escapeHtml(ev.event_time)}</span>
+                        <span><strong>Venue:</strong> ${escapeHtml(ev.venue)}</span>
+                    </div>
+                    <div class="card-actions">
+                        <a href="{{ url_for('student_login_page') }}" class="btn btn-primary btn-sm">Login to Reserve</a>
+                    </div>
+                </article>
+            `;
+        }).join("");
+    }
+
+    try {
+        const data = await apiFetch("/api/events");
+        allEvents = data.events || [];
+        renderEvents(allEvents);
+    } catch (err) {
+        grid.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+    }
+
+    searchInput.addEventListener("input", () => {
+        const q = searchInput.value.trim().toLowerCase();
+        const filtered = allEvents.filter(ev =>
+            ev.title.toLowerCase().includes(q) ||
+            ev.venue.toLowerCase().includes(q) ||
+            ev.category.toLowerCase().includes(q)
+        );
+        renderEvents(filtered);
+    });
+});
+</script>
+{% endblock %}

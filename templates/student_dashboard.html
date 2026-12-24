@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard | CampusEvents{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Student Dashboard</h1>
+        <p class="muted">
+            Welcome, <strong>{{ session.get('user_name') }}</strong>
+            &middot; USN: <code>{{ session.get('usn') }}</code>
+            &middot; Dept: <strong>{{ session.get('department') }}</strong>
+        </p>
+    </div>
+    <div class="tab-buttons">
+        <button type="button" class="tab-btn active" data-tab="eventsTab">Available Events</button>
+        <button type="button" class="tab-btn" data-tab="registrationsTab">My Registrations</button>
+        <button type="button" class="tab-btn" data-tab="studentProfileTab">My Profile</button>
+    </div>
+</section>
+
+<section id="eventsTab" class="tab-panel active">
+    <div class="section-header">
+        <h2>Browse &amp; Reserve Events</h2>
+        <div class="filter-bar">
+            <input type="text" id="studentEventSearch" class="input" placeholder="Search title, venue, category...">
+            <select id="studentCategoryFilter" class="input">
+                <option value="">All Categories</option>
+                <option value="Technical">Technical</option>
+                <option value="Hackathon">Hackathon</option>
+                <option value="Workshop">Workshop</option>
+                <option value="Seminar">Seminar</option>
+                <option value="Cultural">Cultural</option>
+                <option value="General">General</option>
+            </select>
+        </div>
+    </div>
+    <div id="studentEventsGrid" class="cards-grid">
+        <p class="muted">Loading events...</p>
+    </div>
+</section>
+
+<section id="registrationsTab" class="tab-panel">
+    <div class="section-header">
+        <h2>My Event Registrations</h2>
+    </div>
+    <div class="table-card">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Event</th>
+                    <th>Category</th>
+                    <th>Date &amp; Time</th>
+                    <th>Venue</th>
+                    <th>Status</th>
+                    <th>Registered At</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="myRegistrationsBody">
+                <tr><td colspan="7" class="muted">Loading your registrations...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section id="studentProfileTab" class="tab-panel">
+    <div class="auth-card" style="max-width: 560px;">
+        <h2>Update My Profile &amp; Password</h2>
+        <p class="muted">Edit your personal details or change your password.</p>
+        <form id="studentProfileForm" class="form-stack">
+            <div class="form-group">
+                <label for="profName">Full Name</label>
+                <input type="text" id="profName" class="input" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="profUsn">USN</label>
+                    <input type="text" id="profUsn" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label for="profDepartment">Department</label>
+                    <select id="profDepartment" class="input" required>
+                        <option value="CSE">CSE</option>
+                        <option value="ISE">ISE</option>
+                        <option value="ECE">ECE</option>
+                        <option value="AI & ML">AI &amp; ML</option>
+                        <option value="ME">ME</option>
+                        <option value="CE">CE</option>
+                        <option value="EEE">EEE</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="profEmail">Email Address</label>
+                <input type="email" id="profEmail" class="input" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="profCurrentPassword">Current Password (only to change password)</label>
+                    <input type="password" id="profCurrentPassword" class="input" placeholder="Leave blank to keep">
+                </div>
+                <div class="form-group">
+                    <label for="profNewPassword">New Password (min 6 chars)</label>
+                    <input type="password" id="profNewPassword" class="input" placeholder="Leave blank to keep">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/student.js') }}"></script>
+{% endblock %}

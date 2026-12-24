@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Student Signup | CampusEvents{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+    <div class="auth-card">
+        <h2>Student Registration</h2>
+        <p class="muted">Create your student account to reserve seats for college events.</p>
+        <form id="studentSignupForm" class="form-stack">
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <input type="text" id="name" name="name" class="input" placeholder="e.g., Aarav Sharma" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="usn">USN (University Seat Number)</label>
+                    <input type="text" id="usn" name="usn" class="input" placeholder="e.g., 1MS22CS001" required>
+                </div>
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <select id="department" name="department" class="input" required>
+                        <option value="">Select Department</option>
+                        <option value="CSE">CSE</option>
+                        <option value="ISE">ISE</option>
+                        <option value="ECE">ECE</option>
+                        <option value="AI & ML">AI &amp; ML</option>
+                        <option value="ME">ME</option>
+                        <option value="CE">CE</option>
+                        <option value="EEE">EEE</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="email">College Email</label>
+                <input type="email" id="email" name="email" class="input" placeholder="student@college.edu" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password (min 6 characters)</label>
+                <input type="password" id="password" name="password" class="input" minlength="6" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Create Student Account</button>
+        </form>
+        <p class="auth-footer">
+            Already registered? <a href="{{ url_for('student_login_page') }}">Log in here</a>
+        </p>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("studentSignupForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const payload = {
+        name: form.name.value,
+        usn: form.usn.value,
+        department: form.department.value,
+        email: form.email.value,
+        password: form.password.value,
+    };
+
+    try {
+        const res = await apiFetch("/api/student/signup", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        });
+        showToast(res.message, "success");
+        window.location.href = res.redirect;
+    } catch (err) {
+        showToast(err.message, "error");
+    }
+});
+</script>
+{% endblock %}

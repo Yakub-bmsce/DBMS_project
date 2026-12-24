@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Event Student Reservation & Analytics System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="navbar">
+        <div class="container nav-inner">
+            <a href="{{ url_for('index') }}" class="brand">
+                <span class="brand-badge">ER</span>
+                <span>CampusEvents</span>
+            </a>
+            <nav class="nav-links" id="navLinks">
+                {% if session.get('role') == 'student' %}
+                    <a href="{{ url_for('student_dashboard_page') }}">Events &amp; My Reservations</a>
+                    <span class="nav-user">Hi, {{ session.get('user_name') }} ({{ session.get('usn') }})</span>
+                    <a href="{{ url_for('logout_page') }}" class="btn btn-outline btn-sm">Logout</a>
+                {% elif session.get('role') == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard_page') }}">Admin Dashboard</a>
+                    <span class="nav-user">Admin: {{ session.get('user_name') }}</span>
+                    <a href="{{ url_for('logout_page') }}" class="btn btn-outline btn-sm">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('student_login_page') }}">Student Login</a>
+                    <a href="{{ url_for('student_signup_page') }}" class="btn btn-primary btn-sm">Student Signup</a>
+                    <a href="{{ url_for('admin_login_page') }}" class="btn btn-outline btn-sm">Admin Portal</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container main-content">
+        <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>Event Student Reservation &amp; Analytics System &middot; Built with Flask &amp; MySQL 8.0</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Admin Login | CampusEvents{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+    <div class="auth-card">
+        <span class="pill">Administrator Access</span>
+        <h2>Admin Login</h2>
+        <p class="muted">Sign in to manage college events, view students, and inspect analytics.</p>
+        <form id="adminLoginForm" class="form-stack">
+            <div class="form-group">
+                <label for="email">Admin Email</label>
+                <input type="email" id="email" name="email" class="input" placeholder="admin@college.edu" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" class="input" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Sign In as Admin</button>
+        </form>
+        <p class="auth-footer">
+            <a href="{{ url_for('forgot_password_page', role='admin') }}">Forgot Admin Password?</a>
+        </p>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    try {
+        const res = await apiFetch("/api/admin/login", {
+            method: "POST",
+            body: JSON.stringify({
+                email: form.email.value,
+                password: form.password.value,
+            }),
+        });
+        showToast(res.message, "success");
+        window.location.href = res.redirect;
+    } catch (err) {
+        showToast(err.message, "error");
+    }
+});
+</script>
+{% endblock %}
