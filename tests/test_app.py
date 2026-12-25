@@ -309,37 +309,6 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("updated successfully", resp.get_json()["message"])
 
-    def test_forgot_and_reset_password_otp(self):
-        mock_cursor = MagicMock()
-        mock_cursor.fetchone.return_value = {"student_id": 42}
-
-        @contextmanager
-        def fake_cursor(dictionary=True, commit=False):
-            yield mock_cursor, MagicMock()
-
-        with patch.object(flask_app, "get_db_cursor", fake_cursor):
-            resp1 = self.client.post(
-                "/api/auth/forgot-password",
-                json={"role": "student", "email": "aarav@college.edu"},
-            )
-        self.assertEqual(resp1.status_code, 200)
-        otp = resp1.get_json()["demo_otp"]
-        self.assertEqual(len(otp), 6)
-
-        mock_cursor.fetchone.return_value = {"otp_id": 1}
-        with patch.object(flask_app, "get_db_cursor", fake_cursor):
-            resp2 = self.client.post(
-                "/api/auth/reset-password",
-                json={
-                    "role": "student",
-                    "email": "aarav@college.edu",
-                    "otp": otp,
-                    "new_password": "NewPassword@123",
-                },
-            )
-        self.assertEqual(resp2.status_code, 200)
-        self.assertIn("Password reset successful", resp2.get_json()["message"])
-
     def test_admin_profile_update(self):
         mock_cursor = MagicMock()
         mock_cursor.fetchone.side_effect = [
@@ -366,37 +335,6 @@ class RouteTests(unittest.TestCase):
 
         self.assertEqual(resp.status_code, 200)
         self.assertIn("updated successfully", resp.get_json()["message"])
-
-    def test_forgot_and_reset_password_otp(self):
-        mock_cursor = MagicMock()
-        mock_cursor.fetchone.return_value = {"student_id": 42}
-
-        @contextmanager
-        def fake_cursor(dictionary=True, commit=False):
-            yield mock_cursor, MagicMock()
-
-        with patch.object(flask_app, "get_db_cursor", fake_cursor):
-            resp1 = self.client.post(
-                "/api/auth/forgot-password",
-                json={"role": "student", "email": "aarav@college.edu"},
-            )
-        self.assertEqual(resp1.status_code, 200)
-        otp = resp1.get_json()["demo_otp"]
-        self.assertEqual(len(otp), 6)
-
-        mock_cursor.fetchone.return_value = {"otp_id": 1}
-        with patch.object(flask_app, "get_db_cursor", fake_cursor):
-            resp2 = self.client.post(
-                "/api/auth/reset-password",
-                json={
-                    "role": "student",
-                    "email": "aarav@college.edu",
-                    "otp": otp,
-                    "new_password": "NewPassword@123",
-                },
-            )
-        self.assertEqual(resp2.status_code, 200)
-        self.assertIn("Password reset successful", resp2.get_json()["message"])
 
 
 if __name__ == "__main__":

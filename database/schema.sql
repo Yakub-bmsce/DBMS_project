@@ -83,20 +83,6 @@ CREATE TABLE IF NOT EXISTS registrations (
 ) ENGINE=InnoDB;
 
 -- ----------------------------------------------------------------------------
--- 4b. Password Reset OTPs Table
--- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS password_reset_otps (
-    otp_id INT AUTO_INCREMENT PRIMARY KEY,
-    role ENUM('student', 'admin') NOT NULL,
-    email VARCHAR(150) NOT NULL,
-    otp_code VARCHAR(10) NOT NULL,
-    expires_at DATETIME NOT NULL,
-    is_used BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_otp_lookup (role, email, is_used)
-) ENGINE=InnoDB;
-
--- ----------------------------------------------------------------------------
 -- 5. Analytics Views (Event Registration Details & Event-Wise Statistics)
 -- ----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW vw_event_registration_details AS

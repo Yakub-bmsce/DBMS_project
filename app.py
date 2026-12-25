@@ -2,10 +2,7 @@
 
 import csv
 import io
-import secrets
-import smtplib
 from datetime import date, datetime, time, timedelta
-from email.message import EmailMessage
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 from mysql.connector import Error as MySQLError, IntegrityError
 
@@ -141,14 +138,6 @@ def logout_page():
     return redirect(url_for("index"))
 
 
-@app.route("/forgot-password")
-def forgot_password_page():
-    role = request.args.get("role", "student")
-    if role not in ("student", "admin"):
-        role = "student"
-    return render_template("forgot_password.html", default_role=role)
-
-
 # ---------------------------------------------------------------------------
 # Authentication APIs
 # ---------------------------------------------------------------------------
@@ -263,126 +252,6 @@ def api_admin_login():
 def api_logout():
     session.clear()
     return jsonify({"message": "Logged out successfully."}), 200
-
-
-def _send_otp_email(to_email: str, otp_code: str, role: str) -> bool:
-    """Send OTP via SMTP if configured; otherwise log for local demo mode."""
-    if Config.SMTP_HOST and Config.SMTP_USER and Config.SMTP_PASSWORD:
-        msg = EmailMessage()
-        msg["Subject"] = "CampusEvents - Password Reset OTP"
-        msg["From"] = Config.SMTP_FROM or Config.SMTP_USER
-        msg["To"] = to_email
-        msg.set_content(
-            f"Hello,\n\nYour password reset OTP for your {role} account is: {otp_code}\n"
-            "This OTP expires in 10 minutes.\n\n- CampusEvents"
-        )
-        with smtplib.SMTP(Config.SMTP_HOST, Config.SMTP_PORT, timeout=10) as server:
-            server.starttls()
-            server.login(Config.SMTP_USER, Config.SMTP_PASSWORD)
-            server.send_message(msg)
-        return True
-
-    app.logger.info("[LOCAL DEMO OTP] role=%s email=%s otp=%s", role, to_email, otp_code)
-    return False
-
-
-@app.route("/api/auth/forgot-password", methods=["POST"])
-def api_forgot_password():
-    payload = request.get_json(silent=True) or {}
-    role = (payload.get("role") or "student").strip().lower()
-    email = (payload.get("email") or "").strip().lower()
-
-    if role not in ("student", "admin"):
-        return jsonify({"error": "Invalid role selected."}), 400
-    if not email:
-        return jsonify({"error": "Email address is required."}), 400
-
-    table = "students" if role == "student" else "admins"
-    id_col = "student_id" if role == "student" else "admin_id"
-
-    with get_db_cursor(commit=True) as (cursor, _):
-        cursor.execute(f"SELECT {id_col} FROM {table} WHERE email = %s", (email,))
-        if not cursor.fetchone():
-            return jsonify({"error": f"No {role} account found with that email."}), 404
-
-        otp_code = f"{secrets.randbelow(900000) + 100000}"
-        cursor.execute(
-            "UPDATE password_reset_otps SET is_used = TRUE WHERE role = %s AND email = %s AND is_used = FALSE",
-            (role, email),
-        )
-        cursor.execute(
-            """
-            INSERT INTO password_reset_otps (role, email, otp_code, expires_at)
-            VALUES (%s, %s, %s, DATE_ADD(NOW(), INTERVAL 10 MINUTE))
-            """,
-            (role, email, otp_code),
-        )
-
-    try:
-        email_sent = _send_otp_email(email, otp_code, role)
-    except Exception as exc:
-        app.logger.error("Failed to send OTP email: %s", exc)
-        return jsonify({"error": "Failed to send OTP email. Check SMTP settings in .env."}), 500
-
-    if email_sent:
-        return jsonify({"message": "OTP sent to your email address.", "email_sent": True}), 200
-    return (
-        jsonify(
-            {
-                "message": "OTP generated (local demo mode — configure SMTP in .env to send real emails).",
-                "email_sent": False,
-                "demo_otp": otp_code,
-            }
-        ),
-        200,
-    )
-
-
-@app.route("/api/auth/reset-password", methods=["POST"])
-def api_reset_password():
-    payload = request.get_json(silent=True) or {}
-    role = (payload.get("role") or "student").strip().lower()
-    email = (payload.get("email") or "").strip().lower()
-    otp = (payload.get("otp") or "").strip()
-    new_password = payload.get("new_password") or ""
-
-    if role not in ("student", "admin"):
-        return jsonify({"error": "Invalid role selected."}), 400
-    if not email or not otp:
-        return jsonify({"error": "Email and OTP are required."}), 400
-    if len(new_password) < 6:
-        return jsonify({"error": "New password must be at least 6 characters."}), 400
-
-    table = "students" if role == "student" else "admins"
-    pw_hash = hash_password(new_password)
-
-    with get_db_cursor(commit=True) as (cursor, _):
-        cursor.execute(
-            """
-            SELECT otp_id
-            FROM password_reset_otps
-            WHERE role = %s AND email = %s AND otp_code = %s AND is_used = FALSE AND expires_at >= NOW()
-            ORDER BY otp_id DESC
-            LIMIT 1
-            FOR UPDATE
-            """,
-            (role, email, otp),
-        )
-        otp_row = cursor.fetchone()
-        if not otp_row:
-            return jsonify({"error": "Invalid or expired OTP."}), 400
-
-        cursor.execute(
-            "UPDATE password_reset_otps SET is_used = TRUE WHERE otp_id = %s",
-            (otp_row["otp_id"],),
-        )
-        cursor.execute(
-            f"UPDATE {table} SET password_hash = %s WHERE email = %s",
-            (pw_hash, email),
-        )
-
-    redirect_url = url_for("student_login_page" if role == "student" else "admin_login_page")
-    return jsonify({"message": "Password reset successful. You can now log in.", "redirect": redirect_url}), 200
 
 
 # ---------------------------------------------------------------------------
